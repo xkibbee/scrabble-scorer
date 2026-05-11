@@ -1,0 +1,83 @@
+🎲 SCRABBLE SCORE KEEPER - QUICK START GUIDE
+===========================================
+
+STEP 1: CREATE ICONS
+--------------------
+1. Open "create-icons.html" in your browser (Chrome, Firefox, Safari, Edge)
+2. Click "Download 192x192 Icon" button
+3. Click "Download 512x512 Icon" button
+4. Save both files as:
+   - icon-192.png
+   - icon-512.png
+5. Make sure they're in the scrabble-scorer folder
+
+
+STEP 2: HOST THE APP (Choose one method)
+-----------------------------------------
+
+METHOD A - GITHUB PAGES (Best for permanent hosting):
+1. Go to https://github.com
+2. Sign up or log in
+3. Click "New repository"
+4. Name it "scrabble-scorer"
+5. Upload all 5 files:
+   - index.html
+   - manifest.json
+   - service-worker.js
+   - icon-192.png
+   - icon-512.png
+6. Go to Settings → Pages
+7. Select "main" branch → Save
+8. Wait 1-2 minutes
+9. Visit: https://YOUR-USERNAME.github.io/scrabble-scorer/
+
+METHOD B - LOCAL SERVER (For quick testing):
+1. Open Command Prompt/Terminal
+2. Navigate to folder: cd Desktop/scrabble-scorer
+3. Run: python -m http.server 8000
+4. Find your laptop's IP address:
+   - Windows: ipconfig (look for IPv4)
+   - Mac: ifconfig | grep inet
+5. On iPhone/iPad, open Safari and go to: http://YOUR-IP:8000
+
+
+STEP 3: INSTALL ON iPHONE/iPAD
+-------------------------------
+1. Open Safari (must be Safari, not Chrome)
+2. Go to your app URL
+3. Tap Share button (square with arrow ↑)
+4. Scroll down, tap "Add to Home Screen"
+5. Tap "Add"
+6. Done! App icon is now on your home screen
+
+
+HOW TO USE THE APP
+------------------
+1. Open app from home screen
+2. Choose 2, 3, or 4 players
+3. Enter names (4 letters max each)
+4. Tap "Start Game"
+5. Enter scores round by round
+6. Use +/- button for negative scores
+7. Tap "Undo" to remove last score
+8. Tap "New Game" to start over
+
+
+TROUBLESHOOTING
+---------------
+Q: Can't install on home screen?
+A: Must use Safari browser on iOS
+
+Q: Scores not saving?
+A: Don't use Private Browsing mode
+
+Q: App not working?
+A: Make sure all 5 files are uploaded/in folder
+
+Q: Icons not showing?
+A: Check files are named exactly: icon-192.png and icon-512.png
+
+
+NEED HELP?
+----------
+Check the full README.md file for detailed instructions!

@@ -162,7 +162,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 15px;
+            padding: 15px 10px;
             margin-bottom: 10px;
             background: #F5F0EA;
             border-radius: 10px;
@@ -185,6 +185,12 @@
         .player-score {
             font-size: 28px;
             font-weight: 700;
+            min-width: 70px;
+            text-align: center;
+        }
+
+        .player-score.rotated {
+            transform: rotate(180deg);
         }
 
         .score-input-section {
@@ -570,10 +576,16 @@
 
             gameState.players.forEach((player, index) => {
                 const isActive = index === gameState.currentPlayerIndex;
+                const lastScore = player.rounds.length > 0 ? player.rounds[player.rounds.length - 1] : null;
+                const scoreDisplay = lastScore !== null 
+                    ? `(${lastScore >= 0 ? '+' : ''}${lastScore}) ${player.score}` 
+                    : player.score;
+                
                 scoreboard.innerHTML += `
                     <div class="player-row ${isActive ? 'active' : ''}">
+                        <span class="player-score rotated">${scoreDisplay}</span>
                         <span class="player-name">${player.name}</span>
-                        <span class="player-score">${player.score}</span>
+                        <span class="player-score">${scoreDisplay}</span>
                     </div>
                 `;
             });

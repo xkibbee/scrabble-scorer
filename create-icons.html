@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create App Icons</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #8B7355;
+        }
+        .icon-preview {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+            text-align: center;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            margin: 10px;
+            border-radius: 10px;
+        }
+        button {
+            background: #8B7355;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #6B5344;
+        }
+        .instructions {
+            background: #fff9e6;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            border-left: 4px solid #8B7355;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 Scrabble Scorer - Icon Generator</h1>
+        
+        <div class="icon-preview">
+            <h3>App Icons Preview</h3>
+            <canvas id="canvas192" width="192" height="192"></canvas>
+            <canvas id="canvas512" width="512" height="512"></canvas>
+        </div>
+
+        <button onclick="downloadIcon(192)">Download 192x192 Icon</button>
+        <button onclick="downloadIcon(512)">Download 512x512 Icon</button>
+
+        <div class="instructions">
+            <h3>Instructions:</h3>
+            <ol>
+                <li>Click the download buttons above to save both icons</li>
+                <li>Save them as <code>icon-192.png</code> and <code>icon-512.png</code></li>
+                <li>Place them in the <code>scrabble-scorer</code> folder</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        function drawIcon(size) {
+            const canvas = document.getElementById(`canvas${size}`);
+            const ctx = canvas.getContext('2d');
+            
+            // Background gradient
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#8B7355');
+            gradient.addColorStop(1, '#6B5344');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            
+            // Scrabble tile effect
+            const tileSize = size * 0.7;
+            const tileX = (size - tileSize) / 2;
+            const tileY = (size - tileSize) / 2;
+            
+            // Tile background
+            ctx.fillStyle = '#F5F0EA';
+            ctx.fillRect(tileX, tileY, tileSize, tileSize);
+            
+            // Tile border
+            ctx.strokeStyle = '#D4C5B9';
+            ctx.lineWidth = size * 0.02;
+            ctx.strokeRect(tileX, tileY, tileSize, tileSize);
+            
+            // Letter 'S' for Scrabble
+            ctx.fillStyle = '#2C1810';
+            ctx.font = `bold ${size * 0.5}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('S', size / 2, size / 2);
+            
+            // Score number in corner
+            ctx.fillStyle = '#8B7355';
+            ctx.font = `bold ${size * 0.15}px Arial`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('1', tileX + tileSize - size * 0.05, tileY + tileSize - size * 0.05);
+        }
+
+        function downloadIcon(size) {
+            const canvas = document.getElementById(`canvas${size}`);
+            const link = document.createElement('a');
+            link.download = `icon-${size}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // Draw icons on page load
+        drawIcon(192);
+        drawIcon(512);
+    </script>
+</body>
+</html>
