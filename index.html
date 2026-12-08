@@ -120,6 +120,96 @@
             border-color: #8B7355;
         }
 
+        .name-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 6px;
+            margin-bottom: 4px;
+        }
+
+        .name-chips:empty {
+            display: none;
+        }
+
+        .name-chip {
+            padding: 6px 12px;
+            border: 1px solid #8B7355;
+            border-radius: 999px;
+            background: #F5F0EA;
+            color: #2C1810;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .name-chip:active {
+            transform: scale(0.95);
+            background: #E8DED2;
+        }
+
+        .name-chip.used {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .manage-names-link {
+            display: block;
+            margin: 10px auto 0;
+            background: none;
+            border: none;
+            color: #6B5344;
+            font-size: 13px;
+            text-decoration: underline;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .known-name-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 4px;
+            border-bottom: 1px solid #E8DED2;
+        }
+
+        .known-name-row:last-child {
+            border-bottom: none;
+        }
+
+        .known-name-label {
+            font-weight: 600;
+            font-size: 16px;
+            color: #2C1810;
+        }
+
+        .known-name-meta {
+            font-size: 12px;
+            color: #6B5344;
+            margin-left: 10px;
+            font-weight: 400;
+        }
+
+        .delete-name-btn {
+            background: none;
+            border: none;
+            color: #D9534F;
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 10px;
+            line-height: 1;
+        }
+
+        .empty-names-msg {
+            text-align: center;
+            padding: 20px;
+            color: #6B5344;
+            font-style: italic;
+        }
+
         .btn {
             width: 100%;
             padding: 15px;
@@ -450,6 +540,7 @@
                         <div id="playerInputs"></div>
                     </div>
                     <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+                    <button type="button" class="manage-names-link" onclick="showManageNames()">🗑️ Manage saved names</button>
                 </div>
             </div>
 
@@ -522,6 +613,19 @@
         </div>
     </div>
 
+    <!-- Manage Names Modal -->
+    <div class="modal" id="manageNamesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🗑️ Saved Names</h2>
+                <button class="close-btn" onclick="closeManageNames()">&times;</button>
+            </div>
+            <div class="modal-body" id="manageNamesContent">
+                <!-- Saved names will be inserted here -->
+            </div>
+        </div>
+    </div>
+
     <script>
         let gameState = {
             playerCount: 0,
@@ -530,6 +634,127 @@
             round: 1,
             history: []
         };
+
+        const KNOWN_PLAYERS_KEY = 'scrabbleKnownPlayers';
+        const MAX_CHIPS = 8;
+
+        function loadKnownPlayers() {
+            try {
+                const raw = localStorage.getItem(KNOWN_PLAYERS_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) return [];
+                return parsed
+                    .filter(p => p && typeof p.name === 'string' && p.name.length > 0)
+                    .sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0));
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveKnownPlayers(list) {
+            localStorage.setItem(KNOWN_PLAYERS_KEY, JSON.stringify(list));
+        }
+
+        function recordKnownPlayers(names) {
+            const list = loadKnownPlayers();
+            const now = Date.now();
+            names.forEach(name => {
+                const clean = (name || '').trim().toUpperCase().slice(0, 4);
+                if (!clean) return;
+                const existing = list.find(p => p.name === clean);
+                if (existing) {
+                    existing.lastUsed = now;
+                    existing.gamesPlayed = (existing.gamesPlayed || 0) + 1;
+                } else {
+                    list.push({ name: clean, lastUsed: now, gamesPlayed: 1 });
+                }
+            });
+            saveKnownPlayers(list);
+        }
+
+        function deleteKnownPlayer(name) {
+            const list = loadKnownPlayers().filter(p => p.name !== name);
+            saveKnownPlayers(list);
+            renderManageNames();
+            renderAllChips();
+        }
+
+        function getCurrentInputValues() {
+            const values = [];
+            for (let i = 1; i <= gameState.playerCount; i++) {
+                const el = document.getElementById(`player${i}`);
+                values.push(el ? el.value.trim().toUpperCase() : '');
+            }
+            return values;
+        }
+
+        function renderAllChips() {
+            if (!gameState.playerCount) return;
+            const known = loadKnownPlayers().slice(0, MAX_CHIPS);
+            const currentValues = getCurrentInputValues();
+
+            for (let i = 1; i <= gameState.playerCount; i++) {
+                const container = document.getElementById(`chips${i}`);
+                if (!container) continue;
+
+                if (known.length === 0) {
+                    container.innerHTML = '';
+                    continue;
+                }
+
+                let html = '';
+                known.forEach(p => {
+                    // A chip is "used" if the same name is already in another input
+                    const usedElsewhere = currentValues.some((v, idx) => idx !== (i - 1) && v === p.name);
+                    html += `<button type="button" class="name-chip ${usedElsewhere ? 'used' : ''}" onclick="applyChip(${i}, '${p.name.replace(/'/g, "\\'")}')">${p.name}</button>`;
+                });
+                container.innerHTML = html;
+            }
+        }
+
+        function applyChip(inputIndex, name) {
+            const input = document.getElementById(`player${inputIndex}`);
+            if (!input) return;
+            input.value = name;
+            renderAllChips();
+        }
+
+        function showManageNames() {
+            renderManageNames();
+            document.getElementById('manageNamesModal').classList.add('show');
+        }
+
+        function closeManageNames() {
+            document.getElementById('manageNamesModal').classList.remove('show');
+        }
+
+        function renderManageNames() {
+            const content = document.getElementById('manageNamesContent');
+            if (!content) return;
+            const list = loadKnownPlayers();
+
+            if (list.length === 0) {
+                content.innerHTML = '<div class="empty-names-msg">No saved names yet.<br>Names are saved automatically when you start a game.</div>';
+                return;
+            }
+
+            let html = '';
+            list.forEach(p => {
+                const games = p.gamesPlayed || 1;
+                const safeName = p.name.replace(/'/g, "\\'");
+                html += `
+                    <div class="known-name-row">
+                        <div>
+                            <span class="known-name-label">${p.name}</span>
+                            <span class="known-name-meta">${games} game${games === 1 ? '' : 's'}</span>
+                        </div>
+                        <button type="button" class="delete-name-btn" onclick="deleteKnownPlayer('${safeName}')" aria-label="Delete ${p.name}">&times;</button>
+                    </div>
+                `;
+            });
+            content.innerHTML = html;
+        }
 
         // Load saved state on page load
         window.addEventListener('load', () => {
@@ -554,16 +779,20 @@
                                id="player${i}" 
                                placeholder="Player ${i}" 
                                maxlength="4" 
-                               required>
+                               required
+                               oninput="renderAllChips()">
+                        <div class="name-chips" id="chips${i}"></div>
                     </div>
                 `;
             }
             
             document.getElementById('playerNamesSection').classList.add('show');
+            renderAllChips();
         }
 
         function startGame() {
             gameState.players = [];
+            const enteredNames = [];
             
             for (let i = 1; i <= gameState.playerCount; i++) {
                 const name = document.getElementById(`player${i}`).value.trim().toUpperCase();
@@ -571,12 +800,19 @@
                     alert(`Please enter a name for Player ${i}`);
                     return;
                 }
+                if (enteredNames.includes(name)) {
+                    alert(`"${name}" is already used. Please enter a unique name for each player.`);
+                    return;
+                }
+                enteredNames.push(name);
                 gameState.players.push({
                     name: name,
                     score: 0,
                     rounds: []
                 });
             }
+
+            recordKnownPlayers(enteredNames);
 
             gameState.currentPlayerIndex = 0;
             gameState.round = 1;
@@ -886,12 +1122,16 @@
         window.onclick = function(event) {
             const historyModal = document.getElementById('historyModal');
             const endGameModal = document.getElementById('endGameModal');
+            const manageNamesModal = document.getElementById('manageNamesModal');
             
             if (event.target === historyModal) {
                 closeHistory();
             }
             if (event.target === endGameModal) {
                 closeEndGame();
+            }
+            if (event.target === manageNamesModal) {
+                closeManageNames();
             }
         }
     </script>
