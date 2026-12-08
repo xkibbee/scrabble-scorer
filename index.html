@@ -210,6 +210,133 @@
             font-style: italic;
         }
 
+        /* Stats modal */
+        .stats-btn {
+            width: 100%;
+            padding: 12px;
+            background: #F5F0EA;
+            border: 2px solid #8B7355;
+            border-radius: 10px;
+            color: #8B7355;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 16px;
+            font-family: inherit;
+        }
+
+        .stats-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 15px;
+            background: #F5F0EA;
+            padding: 4px;
+            border-radius: 999px;
+        }
+
+        .stats-tab {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #6B5344;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .stats-tab.active {
+            background: #8B7355;
+            color: white;
+        }
+
+        .stats-leaderboard-row {
+            cursor: pointer;
+        }
+
+        .stats-leaderboard-row:hover {
+            background: #F9F9F9;
+        }
+
+        .stats-back-link {
+            background: none;
+            border: none;
+            color: #6B5344;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 0 0 12px 0;
+            font-family: inherit;
+            text-decoration: underline;
+        }
+
+        .stats-summary-card {
+            background: #F5F0EA;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stats-summary-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+            color: #2C1810;
+        }
+
+        .stats-summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 15px;
+        }
+
+        .stats-summary-label {
+            color: #6B5344;
+        }
+
+        .stats-summary-value {
+            font-weight: 700;
+            color: #2C1810;
+        }
+
+        .stats-section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #8B7355;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 18px 0 8px 0;
+        }
+
+        .stats-empty {
+            text-align: center;
+            padding: 30px 15px;
+            color: #6B5344;
+            font-style: italic;
+        }
+
+        .danger-link {
+            display: block;
+            margin: 20px auto 0;
+            background: none;
+            border: none;
+            color: #D9534F;
+            font-size: 13px;
+            text-decoration: underline;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .winner-cell {
+            font-weight: 700;
+            color: #8B7355;
+        }
+
+        .result-W { color: #28a745; font-weight: 700; }
+        .result-L { color: #6B5344; }
+        .result-T { color: #D4A017; font-weight: 700; }
+
         .btn {
             width: 100%;
             padding: 15px;
@@ -540,6 +667,7 @@
                         <div id="playerInputs"></div>
                     </div>
                     <button class="btn btn-primary" onclick="startGame()">Start Game</button>
+                    <button type="button" class="stats-btn" onclick="showStats()">📈 Player Stats</button>
                     <button type="button" class="manage-names-link" onclick="showManageNames()">🗑️ Manage saved names</button>
                 </div>
             </div>
@@ -626,6 +754,25 @@
         </div>
     </div>
 
+    <!-- Stats Modal -->
+    <div class="modal" id="statsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📈 Player Stats</h2>
+                <button class="close-btn" onclick="closeStats()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="stats-tabs" id="statsTabs">
+                    <button type="button" class="stats-tab active" id="tabLeaderboard" onclick="switchStatsTab('leaderboard')">Leaderboard</button>
+                    <button type="button" class="stats-tab" id="tabHistory" onclick="switchStatsTab('history')">Game History</button>
+                </div>
+                <div id="statsContent">
+                    <!-- Stats content will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         let gameState = {
             playerCount: 0,
@@ -637,6 +784,10 @@
 
         const KNOWN_PLAYERS_KEY = 'scrabbleKnownPlayers';
         const MAX_CHIPS = 8;
+        const PLAYER_STATS_KEY = 'scrabblePlayerStats';
+        const GAME_HISTORY_KEY = 'scrabbleGameHistory';
+        let currentStatsTab = 'leaderboard';
+        let currentStatsDetail = null;
 
         function loadKnownPlayers() {
             try {
@@ -673,9 +824,148 @@
             saveKnownPlayers(list);
         }
 
+        // ===== Player Stats & Game History =====
+
+        function loadPlayerStats() {
+            try {
+                const raw = localStorage.getItem(PLAYER_STATS_KEY);
+                if (!raw) return {};
+                const parsed = JSON.parse(raw);
+                return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function savePlayerStats(stats) {
+            localStorage.setItem(PLAYER_STATS_KEY, JSON.stringify(stats));
+        }
+
+        function loadGameHistory() {
+            try {
+                const raw = localStorage.getItem(GAME_HISTORY_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveGameHistory(arr) {
+            localStorage.setItem(GAME_HISTORY_KEY, JSON.stringify(arr));
+        }
+
+        function ensurePlayerStats(stats, name) {
+            if (!stats[name]) {
+                stats[name] = {
+                    bestWord: 0,
+                    byMatchSize: {
+                        "2": { played: 0, wins: 0, totalScore: 0 },
+                        "3": { played: 0, wins: 0, totalScore: 0 },
+                        "4": { played: 0, wins: 0, totalScore: 0 }
+                    }
+                };
+            }
+            if (!stats[name].byMatchSize) stats[name].byMatchSize = {};
+            ['2', '3', '4'].forEach(k => {
+                if (!stats[name].byMatchSize[k]) {
+                    stats[name].byMatchSize[k] = { played: 0, wins: 0, totalScore: 0 };
+                }
+                // Backfill totalScore for records from earlier versions
+                if (typeof stats[name].byMatchSize[k].totalScore !== 'number') {
+                    stats[name].byMatchSize[k].totalScore = 0;
+                }
+            });
+            if (typeof stats[name].bestWord !== 'number') stats[name].bestWord = 0;
+            return stats[name];
+        }
+
+        function generateGameId() {
+            return 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        }
+
+        function formatDate(ts) {
+            const d = new Date(ts);
+            const yr = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            const da = String(d.getDate()).padStart(2, '0');
+            const hr = String(d.getHours()).padStart(2, '0');
+            const mn = String(d.getMinutes()).padStart(2, '0');
+            return `${yr}-${mo}-${da} ${hr}:${mn}`;
+        }
+
+        // Commits the current in-progress game to permanent stats + history.
+        // Idempotent: only runs once per game (via gameState.committed flag).
+        // Skips entirely if no rounds have been played by any player.
+        function commitCompletedGame() {
+            if (!gameState || !gameState.players || gameState.players.length === 0) return false;
+            if (gameState.committed) return false;
+
+            const totalRounds = gameState.players.reduce((s, p) => s + ((p.rounds && p.rounds.length) || 0), 0);
+            if (totalRounds === 0) return false;
+
+            const size = String(gameState.players.length);
+            const stats = loadPlayerStats();
+
+            const maxScore = Math.max(...gameState.players.map(p => p.score));
+            const winners = gameState.players.filter(p => p.score === maxScore).map(p => p.name);
+
+            gameState.players.forEach(player => {
+                const ps = ensurePlayerStats(stats, player.name);
+                const bestThisGame = (player.rounds || []).reduce((m, s) => s > m ? s : m, 0);
+                if (bestThisGame > ps.bestWord) {
+                    ps.bestWord = bestThisGame;
+                }
+                if (ps.byMatchSize[size]) {
+                    ps.byMatchSize[size].played += 1;
+                    ps.byMatchSize[size].totalScore += (player.score || 0);
+                    if (winners.includes(player.name)) {
+                        ps.byMatchSize[size].wins += 1;
+                    }
+                }
+            });
+
+            savePlayerStats(stats);
+
+            const history = loadGameHistory();
+            history.unshift({
+                id: generateGameId(),
+                date: Date.now(),
+                playerCount: gameState.players.length,
+                rounds: Math.max(...gameState.players.map(p => (p.rounds || []).length)),
+                players: gameState.players.map(p => ({ name: p.name, score: p.score })),
+                winners: winners
+            });
+            saveGameHistory(history);
+
+            gameState.committed = true;
+            saveGameState();
+            return true;
+        }
+
+        function resetAllStats() {
+            if (!confirm('Reset ALL stats and game history? This cannot be undone.')) return;
+            localStorage.removeItem(PLAYER_STATS_KEY);
+            localStorage.removeItem(GAME_HISTORY_KEY);
+            currentStatsDetail = null;
+            currentStatsTab = 'leaderboard';
+            renderStatsContent();
+        }
+
         function deleteKnownPlayer(name) {
+            const stats = loadPlayerStats();
+            const hasStats = !!stats[name];
+            const msg = hasStats
+                ? `Delete "${name}"? This will also erase their best-word and win stats.`
+                : `Delete "${name}" from saved names?`;
+            if (!confirm(msg)) return;
             const list = loadKnownPlayers().filter(p => p.name !== name);
             saveKnownPlayers(list);
+            if (hasStats) {
+                delete stats[name];
+                savePlayerStats(stats);
+            }
             renderManageNames();
             renderAllChips();
         }
@@ -986,6 +1276,8 @@
 
         function newGame() {
             if (confirm('Start a new game? Current game will be lost.')) {
+                // Commit the current game to stats before wiping it (if any rounds were played)
+                commitCompletedGame();
                 localStorage.removeItem('scrabbleGameState');
                 location.reload();
             }
@@ -1003,6 +1295,202 @@
                     showGameScreen();
                 }
             }
+        }
+
+        // ===== Stats Modal Rendering =====
+
+        function showStats() {
+            currentStatsDetail = null;
+            currentStatsTab = 'leaderboard';
+            document.getElementById('tabLeaderboard').classList.add('active');
+            document.getElementById('tabHistory').classList.remove('active');
+            renderStatsContent();
+            document.getElementById('statsModal').classList.add('show');
+        }
+
+        function closeStats() {
+            document.getElementById('statsModal').classList.remove('show');
+        }
+
+        function switchStatsTab(tab) {
+            currentStatsTab = tab;
+            currentStatsDetail = null;
+            document.getElementById('tabLeaderboard').classList.toggle('active', tab === 'leaderboard');
+            document.getElementById('tabHistory').classList.toggle('active', tab === 'history');
+            renderStatsContent();
+        }
+
+        function renderStatsContent() {
+            if (currentStatsDetail) {
+                renderStatsDetail(currentStatsDetail);
+            } else if (currentStatsTab === 'history') {
+                renderStatsGameHistory();
+            } else {
+                renderStatsLeaderboard();
+            }
+        }
+
+        function totalWins(statsEntry) {
+            const b = statsEntry.byMatchSize || {};
+            return ((b['2'] && b['2'].wins) || 0) + ((b['3'] && b['3'].wins) || 0) + ((b['4'] && b['4'].wins) || 0);
+        }
+
+        function totalPlayed(statsEntry) {
+            const b = statsEntry.byMatchSize || {};
+            return ((b['2'] && b['2'].played) || 0) + ((b['3'] && b['3'].played) || 0) + ((b['4'] && b['4'].played) || 0);
+        }
+
+        function renderStatsLeaderboard() {
+            const content = document.getElementById('statsContent');
+            if (!content) return;
+            const stats = loadPlayerStats();
+            const names = Object.keys(stats);
+
+            if (names.length === 0) {
+                content.innerHTML = '<div class="stats-empty">No games recorded yet.<br>Play a game and tap <b>End Game</b> or <b>New Game</b> to start tracking stats.</div>';
+                return;
+            }
+
+            names.sort((a, b) => {
+                const wa = totalWins(stats[a]);
+                const wb = totalWins(stats[b]);
+                if (wb !== wa) return wb - wa;
+                if ((stats[b].bestWord || 0) !== (stats[a].bestWord || 0)) {
+                    return (stats[b].bestWord || 0) - (stats[a].bestWord || 0);
+                }
+                return a.localeCompare(b);
+            });
+
+            let html = '<table class="history-table"><thead><tr>';
+            html += '<th>Player</th><th>Best Word</th><th>2P</th><th>3P</th><th>4P</th><th>Wins</th>';
+            html += '</tr></thead><tbody>';
+            names.forEach(name => {
+                const s = stats[name];
+                const b = s.byMatchSize || {};
+                const safeName = name.replace(/'/g, "\\'");
+                const w2 = (b['2'] && b['2'].wins) || 0, p2 = (b['2'] && b['2'].played) || 0;
+                const w3 = (b['3'] && b['3'].wins) || 0, p3 = (b['3'] && b['3'].played) || 0;
+                const w4 = (b['4'] && b['4'].wins) || 0, p4 = (b['4'] && b['4'].played) || 0;
+                html += `<tr class="stats-leaderboard-row" onclick="openStatsDetail('${safeName}')">`;
+                html += `<td class="round-label">${name}</td>`;
+                html += `<td>${s.bestWord || 0}</td>`;
+                html += `<td>${w2}/${p2}</td>`;
+                html += `<td>${w3}/${p3}</td>`;
+                html += `<td>${w4}/${p4}</td>`;
+                html += `<td class="winner-cell">${totalWins(s)}</td>`;
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            html += '<div style="font-size:12px; color:#6B5344; text-align:center; margin-top:8px;">Tap a player for details. Columns show Wins/Played.</div>';
+            html += '<button type="button" class="danger-link" onclick="resetAllStats()">🗑️ Reset all stats</button>';
+
+            content.innerHTML = html;
+        }
+
+        function openStatsDetail(name) {
+            currentStatsDetail = name;
+            renderStatsContent();
+        }
+
+        function backToLeaderboard() {
+            currentStatsDetail = null;
+            renderStatsContent();
+        }
+
+        function renderStatsDetail(name) {
+            const content = document.getElementById('statsContent');
+            if (!content) return;
+            const stats = loadPlayerStats();
+            const s = stats[name];
+            if (!s) {
+                currentStatsDetail = null;
+                renderStatsContent();
+                return;
+            }
+            const b = s.byMatchSize || {};
+            const totalWon = totalWins(s);
+            const totalPl = totalPlayed(s);
+            const history = loadGameHistory().filter(g => g.players.some(p => p.name === name));
+
+            let html = '<button type="button" class="stats-back-link" onclick="backToLeaderboard()">← Back to leaderboard</button>';
+            html += `<div class="stats-summary-card"><h3>${name}</h3>`;
+            html += `<div class="stats-summary-row"><span class="stats-summary-label">🏆 Best word score</span><span class="stats-summary-value">${s.bestWord || 0}</span></div>`;
+            html += `<div class="stats-summary-row"><span class="stats-summary-label">🎲 Games played</span><span class="stats-summary-value">${totalPl}</span></div>`;
+            html += `<div class="stats-summary-row"><span class="stats-summary-label">⭐ Total wins</span><span class="stats-summary-value">${totalWon}</span></div>`;
+            html += '</div>';
+
+            html += '<div class="stats-section-title">Wins by Match Size</div>';
+            html += '<table class="history-table"><thead><tr><th></th><th>2 Players</th><th>3 Players</th><th>4 Players</th></tr></thead><tbody>';
+            const sizes = ['2', '3', '4'];
+            const played = sizes.map(k => (b[k] && b[k].played) || 0);
+            const wins = sizes.map(k => (b[k] && b[k].wins) || 0);
+            const totals = sizes.map(k => (b[k] && b[k].totalScore) || 0);
+            html += '<tr><td class="round-label">Played</td>';
+            played.forEach(v => { html += `<td>${v}</td>`; });
+            html += '</tr>';
+            html += '<tr><td class="round-label">Won</td>';
+            wins.forEach(v => { html += `<td class="winner-cell">${v}</td>`; });
+            html += '</tr>';
+            html += '<tr><td class="round-label">Win %</td>';
+            sizes.forEach((k, i) => {
+                const p = played[i], w = wins[i];
+                html += `<td>${p > 0 ? Math.round((w / p) * 100) + '%' : '-'}</td>`;
+            });
+            html += '</tr>';
+            html += '<tr><td class="round-label">Avg Score</td>';
+            sizes.forEach((k, i) => {
+                const p = played[i], t = totals[i];
+                html += `<td>${p > 0 ? Math.round(t / p) : '-'}</td>`;
+            });
+            html += '</tr></tbody></table>';
+
+            html += '<div class="stats-section-title">Games Played</div>';
+            if (history.length === 0) {
+                html += '<div class="stats-empty">No games on record.</div>';
+            } else {
+                html += '<table class="history-table"><thead><tr><th>Date</th><th>Size</th><th>Score</th><th>Result</th></tr></thead><tbody>';
+                history.forEach(g => {
+                    const me = g.players.find(p => p.name === name);
+                    if (!me) return;
+                    const isWinner = g.winners.includes(name);
+                    const isTie = isWinner && g.winners.length > 1;
+                    const result = isWinner ? (isTie ? 'T' : 'W') : 'L';
+                    html += `<tr><td>${formatDate(g.date)}</td><td>${g.playerCount}P</td><td>${me.score}</td><td class="result-${result}">${result}</td></tr>`;
+                });
+                html += '</tbody></table>';
+            }
+
+            content.innerHTML = html;
+        }
+
+        function renderStatsGameHistory() {
+            const content = document.getElementById('statsContent');
+            if (!content) return;
+            const history = loadGameHistory();
+
+            if (history.length === 0) {
+                content.innerHTML = '<div class="stats-empty">No games recorded yet.</div>';
+                return;
+            }
+
+            let html = '<table class="history-table"><thead><tr>';
+            html += '<th>Date</th><th>Size</th><th>Final Scores</th>';
+            html += '</tr></thead><tbody>';
+            history.forEach(g => {
+                const scoresHtml = g.players
+                    .slice()
+                    .sort((a, b) => b.score - a.score)
+                    .map(p => {
+                        const isWin = g.winners.includes(p.name);
+                        return isWin
+                            ? `<span class="winner-cell">${p.name} ${p.score}</span>`
+                            : `${p.name} ${p.score}`;
+                    })
+                    .join(', ');
+                html += `<tr><td>${formatDate(g.date)}</td><td>${g.playerCount}P</td><td style="text-align:left;">${scoresHtml}</td></tr>`;
+            });
+            html += '</tbody></table>';
+            content.innerHTML = html;
         }
 
         function showHistory() {
@@ -1053,7 +1541,10 @@
             if (!confirm('Are you sure you want to end the game? This will show final results.')) {
                 return;
             }
-            
+
+            // Commit the game to permanent stats + history (idempotent; only counts once)
+            commitCompletedGame();
+
             const modal = document.getElementById('endGameModal');
             const content = document.getElementById('endGameContent');
             
@@ -1104,6 +1595,7 @@
             html += '</tbody></table>';
             
             html += '<button class="btn btn-primary" onclick="startNewGameFromEnd()" style="margin-top: 20px;">Start New Game</button>';
+            html += '<button type="button" class="stats-btn" onclick="closeEndGame(); showStats();">📈 View Stats</button>';
             
             content.innerHTML = html;
             modal.classList.add('show');
@@ -1123,6 +1615,7 @@
             const historyModal = document.getElementById('historyModal');
             const endGameModal = document.getElementById('endGameModal');
             const manageNamesModal = document.getElementById('manageNamesModal');
+            const statsModal = document.getElementById('statsModal');
             
             if (event.target === historyModal) {
                 closeHistory();
@@ -1132,6 +1625,9 @@
             }
             if (event.target === manageNamesModal) {
                 closeManageNames();
+            }
+            if (event.target === statsModal) {
+                closeStats();
             }
         }
     </script>
